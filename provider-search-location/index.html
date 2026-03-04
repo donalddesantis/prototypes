@@ -1,0 +1,1445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Nava Benefits - Provider Search Location Flow</title>
+<style>
+  :root {
+    --nava-purple: #6C5CE7;
+    --nava-purple-dark: #5A4BD1;
+    --nava-purple-light: #A29BFE;
+    --nava-bg: #F5F5F7;
+    --nava-white: #FFFFFF;
+    --nava-gray-100: #F0F0F2;
+    --nava-gray-200: #E2E2E6;
+    --nava-gray-300: #C7C7CC;
+    --nava-gray-500: #8E8E93;
+    --nava-gray-700: #48484A;
+    --nava-gray-900: #1C1C1E;
+    --nava-green: #34C759;
+    --nava-blue: #007AFF;
+    --nava-red: #FF3B30;
+    --bubble-user: #6C5CE7;
+    --bubble-assistant: #FFFFFF;
+    --card-shadow: 0 2px 12px rgba(0,0,0,0.08);
+    --card-shadow-hover: 0 4px 20px rgba(0,0,0,0.12);
+  }
+
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, sans-serif;
+    background: #E8E8ED;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    padding: 20px;
+  }
+
+  .prototype-label {
+    font-size: 13px;
+    color: var(--nava-gray-500);
+    margin-bottom: 12px;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    font-weight: 600;
+  }
+
+  .phone-frame {
+    width: 375px;
+    height: 740px;
+    background: var(--nava-bg);
+    border-radius: 40px;
+    overflow: hidden;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.15), 0 0 0 1px rgba(0,0,0,0.05);
+    display: flex;
+    flex-direction: column;
+    position: relative;
+  }
+
+  /* Status bar */
+  .status-bar {
+    height: 54px;
+    background: var(--nava-purple);
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    padding: 0 28px 6px;
+    flex-shrink: 0;
+  }
+
+  .status-bar-time {
+    font-size: 15px;
+    font-weight: 600;
+    color: white;
+  }
+
+  .status-bar-icons {
+    display: flex;
+    gap: 5px;
+    align-items: center;
+    color: white;
+    font-size: 12px;
+  }
+
+  /* Nav header */
+  .nav-header {
+    background: var(--nava-purple);
+    padding: 12px 20px 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-shrink: 0;
+  }
+
+  .nav-back {
+    color: white;
+    font-size: 20px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    opacity: 0.9;
+  }
+
+  .nav-avatar {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--nava-purple-light), #DDA0DD);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    flex-shrink: 0;
+  }
+
+  .nav-info {
+    flex: 1;
+  }
+
+  .nav-title {
+    color: white;
+    font-size: 17px;
+    font-weight: 600;
+    line-height: 1.2;
+  }
+
+  .nav-subtitle {
+    color: rgba(255,255,255,0.75);
+    font-size: 12px;
+    line-height: 1.3;
+  }
+
+  .nav-subtitle .online-dot {
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--nava-green);
+    margin-right: 4px;
+    vertical-align: middle;
+  }
+
+  /* Chat area */
+  .chat-area {
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    scroll-behavior: smooth;
+  }
+
+  .chat-area::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* Message bubbles */
+  .message-row {
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+    animation: messageIn 0.3s ease-out;
+  }
+
+  @keyframes messageIn {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .message-row.user {
+    flex-direction: row-reverse;
+  }
+
+  .message-row.assistant {
+    flex-direction: row;
+  }
+
+  .msg-avatar {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+  }
+
+  .msg-avatar.assistant-avatar {
+    background: linear-gradient(135deg, var(--nava-purple-light), #DDA0DD);
+  }
+
+  .message-bubble {
+    max-width: 75%;
+    padding: 10px 14px;
+    border-radius: 18px;
+    font-size: 15px;
+    line-height: 1.45;
+    position: relative;
+  }
+
+  .message-row.user .message-bubble {
+    background: var(--bubble-user);
+    color: white;
+    border-bottom-right-radius: 6px;
+  }
+
+  .message-row.assistant .message-bubble {
+    background: var(--bubble-assistant);
+    color: var(--nava-gray-900);
+    border-bottom-left-radius: 6px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+  }
+
+  .message-time {
+    font-size: 11px;
+    color: var(--nava-gray-500);
+    margin-top: 4px;
+    padding: 0 4px;
+  }
+
+  .message-row.user .message-time {
+    text-align: right;
+  }
+
+  /* Location permission card */
+  .location-card {
+    max-width: 85%;
+    background: var(--nava-white);
+    border-radius: 16px;
+    box-shadow: var(--card-shadow);
+    overflow: hidden;
+    animation: cardIn 0.4s ease-out;
+  }
+
+  @keyframes cardIn {
+    from {
+      opacity: 0;
+      transform: translateY(15px) scale(0.97);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+  }
+
+  .location-card-inner {
+    padding: 16px;
+  }
+
+  .location-card-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #E8E0FF, #F0EBFF);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    margin-bottom: 12px;
+  }
+
+  .location-card-title {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--nava-gray-900);
+    margin-bottom: 6px;
+    line-height: 1.3;
+  }
+
+  .location-card-desc {
+    font-size: 14px;
+    color: var(--nava-gray-700);
+    line-height: 1.45;
+    margin-bottom: 16px;
+  }
+
+  .location-card-buttons {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .btn-share-location {
+    width: 100%;
+    padding: 12px 16px;
+    border: none;
+    border-radius: 12px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    background: var(--nava-purple);
+    color: white;
+    transition: all 0.15s ease;
+  }
+
+  .btn-share-location:hover {
+    background: var(--nava-purple-dark);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(108,92,231,0.3);
+  }
+
+  .btn-share-location:active {
+    transform: translateY(0);
+  }
+
+  .btn-enter-manually {
+    width: 100%;
+    padding: 12px 16px;
+    border: 1px solid var(--nava-gray-200);
+    border-radius: 12px;
+    font-size: 15px;
+    font-weight: 500;
+    cursor: pointer;
+    background: transparent;
+    color: var(--nava-gray-700);
+    transition: all 0.15s ease;
+  }
+
+  .btn-enter-manually:hover {
+    background: var(--nava-gray-100);
+    border-color: var(--nava-gray-300);
+  }
+
+  .location-card-footer {
+    padding: 10px 16px;
+    background: var(--nava-gray-100);
+    border-top: 1px solid var(--nava-gray-200);
+  }
+
+  .location-card-footer-text {
+    font-size: 12px;
+    color: var(--nava-gray-500);
+    line-height: 1.4;
+  }
+
+  .location-card-footer-text svg {
+    vertical-align: middle;
+    margin-right: 3px;
+  }
+
+  /* Manual location input card */
+  .manual-input-card {
+    max-width: 85%;
+    background: var(--nava-white);
+    border-radius: 16px;
+    box-shadow: var(--card-shadow);
+    padding: 16px;
+    animation: cardIn 0.4s ease-out;
+  }
+
+  .manual-input-label {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--nava-gray-700);
+    margin-bottom: 8px;
+  }
+
+  .manual-input-row {
+    display: flex;
+    gap: 8px;
+  }
+
+  .manual-input-field {
+    flex: 1;
+    padding: 10px 14px;
+    border: 1.5px solid var(--nava-gray-200);
+    border-radius: 10px;
+    font-size: 15px;
+    font-family: inherit;
+    outline: none;
+    transition: border-color 0.2s;
+    color: var(--nava-gray-900);
+  }
+
+  .manual-input-field:focus {
+    border-color: var(--nava-purple);
+  }
+
+  .manual-input-field::placeholder {
+    color: var(--nava-gray-300);
+  }
+
+  .btn-submit-location {
+    padding: 10px 16px;
+    border: none;
+    border-radius: 10px;
+    background: var(--nava-purple);
+    color: white;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    white-space: nowrap;
+  }
+
+  .btn-submit-location:hover {
+    background: var(--nava-purple-dark);
+  }
+
+  .btn-submit-location:disabled {
+    background: var(--nava-gray-300);
+    cursor: not-allowed;
+  }
+
+  /* Typing indicator */
+  .typing-indicator {
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+    animation: messageIn 0.3s ease-out;
+  }
+
+  .typing-dots {
+    background: var(--bubble-assistant);
+    border-radius: 18px;
+    border-bottom-left-radius: 6px;
+    padding: 12px 16px;
+    display: flex;
+    gap: 4px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+  }
+
+  .typing-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--nava-gray-300);
+    animation: typingBounce 1.4s infinite ease-in-out;
+  }
+
+  .typing-dot:nth-child(2) { animation-delay: 0.2s; }
+  .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+
+  @keyframes typingBounce {
+    0%, 60%, 100% { transform: translateY(0); background: var(--nava-gray-300); }
+    30% { transform: translateY(-4px); background: var(--nava-gray-500); }
+  }
+
+  /* Provider result cards */
+  .results-container {
+    max-width: 85%;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    animation: cardIn 0.4s ease-out;
+  }
+
+  .result-card {
+    background: var(--nava-white);
+    border-radius: 14px;
+    padding: 14px;
+    box-shadow: var(--card-shadow);
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .result-card:hover {
+    box-shadow: var(--card-shadow-hover);
+    transform: translateY(-1px);
+  }
+
+  .result-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 6px;
+  }
+
+  .result-name {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--nava-gray-900);
+    line-height: 1.3;
+  }
+
+  .result-badge {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--nava-green);
+    background: rgba(52, 199, 89, 0.1);
+    padding: 2px 8px;
+    border-radius: 6px;
+    white-space: nowrap;
+  }
+
+  .result-specialty {
+    font-size: 13px;
+    color: var(--nava-gray-500);
+    margin-bottom: 8px;
+  }
+
+  .result-details {
+    display: flex;
+    gap: 12px;
+    font-size: 13px;
+    color: var(--nava-gray-700);
+  }
+
+  .result-detail {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .result-detail-icon {
+    font-size: 12px;
+    opacity: 0.6;
+  }
+
+  .result-rating {
+    color: #FFB800;
+    font-size: 12px;
+  }
+
+  /* Location correction prompt */
+  .correction-hint {
+    font-size: 13px;
+    color: var(--nava-gray-500);
+    padding: 4px 0 0 36px;
+    animation: messageIn 0.3s ease-out;
+  }
+
+  .correction-hint a {
+    color: var(--nava-purple);
+    text-decoration: none;
+    font-weight: 500;
+    cursor: pointer;
+  }
+
+  .correction-hint a:hover {
+    text-decoration: underline;
+  }
+
+  /* OS permission dialog overlay */
+  .os-dialog-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0,0,0,0.4);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    animation: fadeIn 0.2s ease-out;
+    backdrop-filter: blur(2px);
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  .os-dialog {
+    width: 270px;
+    background: rgba(255,255,255,0.95);
+    border-radius: 14px;
+    padding: 20px 16px 0;
+    text-align: center;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+    animation: dialogIn 0.25s ease-out;
+    backdrop-filter: blur(20px);
+  }
+
+  @keyframes dialogIn {
+    from {
+      opacity: 0;
+      transform: scale(0.9);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+
+  .os-dialog-title {
+    font-size: 17px;
+    font-weight: 600;
+    color: var(--nava-gray-900);
+    margin-bottom: 6px;
+    line-height: 1.3;
+  }
+
+  .os-dialog-body {
+    font-size: 13px;
+    color: var(--nava-gray-700);
+    line-height: 1.45;
+    margin-bottom: 16px;
+  }
+
+  .os-dialog-buttons {
+    border-top: 0.5px solid var(--nava-gray-200);
+  }
+
+  .os-dialog-btn {
+    display: block;
+    width: 100%;
+    padding: 12px;
+    border: none;
+    background: transparent;
+    font-size: 17px;
+    cursor: pointer;
+    font-family: inherit;
+    transition: background 0.1s;
+    border-top: 0.5px solid var(--nava-gray-200);
+  }
+
+  .os-dialog-btn:first-child {
+    border-top: none;
+  }
+
+  .os-dialog-btn:hover {
+    background: rgba(0,0,0,0.04);
+  }
+
+  .os-dialog-btn:active {
+    background: rgba(0,0,0,0.08);
+  }
+
+  .os-dialog-btn.primary {
+    color: var(--nava-blue);
+    font-weight: 600;
+  }
+
+  .os-dialog-btn.secondary {
+    color: var(--nava-blue);
+  }
+
+  .os-dialog-btn.destructive {
+    color: var(--nava-gray-700);
+  }
+
+  /* Input bar */
+  .input-bar {
+    padding: 8px 12px 28px;
+    background: var(--nava-white);
+    border-top: 1px solid var(--nava-gray-200);
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .input-field {
+    flex: 1;
+    padding: 10px 14px;
+    border: 1.5px solid var(--nava-gray-200);
+    border-radius: 20px;
+    font-size: 15px;
+    font-family: inherit;
+    outline: none;
+    resize: none;
+    max-height: 100px;
+    line-height: 1.4;
+    color: var(--nava-gray-900);
+    transition: border-color 0.2s;
+  }
+
+  .input-field:focus {
+    border-color: var(--nava-purple-light);
+  }
+
+  .input-field::placeholder {
+    color: var(--nava-gray-300);
+  }
+
+  .btn-send {
+    width: 36px;
+    height: 36px;
+    border: none;
+    border-radius: 50%;
+    background: var(--nava-purple);
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    flex-shrink: 0;
+  }
+
+  .btn-send:hover {
+    background: var(--nava-purple-dark);
+    transform: scale(1.05);
+  }
+
+  .btn-send:disabled {
+    background: var(--nava-gray-300);
+    cursor: not-allowed;
+    transform: none;
+  }
+
+  .btn-send svg {
+    width: 18px;
+    height: 18px;
+    margin-left: 1px;
+  }
+
+  /* Reset controls */
+  .controls {
+    margin-top: 16px;
+    display: flex;
+    gap: 10px;
+    align-items: center;
+  }
+
+  .btn-reset {
+    padding: 10px 20px;
+    border: 1.5px solid var(--nava-gray-300);
+    border-radius: 10px;
+    background: white;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    color: var(--nava-gray-700);
+    font-family: inherit;
+    transition: all 0.15s ease;
+  }
+
+  .btn-reset:hover {
+    border-color: var(--nava-purple);
+    color: var(--nava-purple);
+    background: #F8F6FF;
+  }
+
+  .flow-indicator {
+    font-size: 13px;
+    color: var(--nava-gray-500);
+    font-style: italic;
+  }
+
+  /* Location pin inline button */
+  .location-pin-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    color: var(--nava-purple);
+    font-size: 13px;
+    cursor: pointer;
+    font-weight: 500;
+    background: none;
+    border: none;
+    font-family: inherit;
+    padding: 0;
+  }
+
+  .location-pin-btn:hover {
+    text-decoration: underline;
+  }
+
+  /* Loading spinner for location */
+  .location-loading {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 14px;
+    background: var(--nava-white);
+    border-radius: 18px;
+    border-bottom-left-radius: 6px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    animation: messageIn 0.3s ease-out;
+    max-width: 75%;
+  }
+
+  .location-spinner {
+    width: 16px;
+    height: 16px;
+    border: 2px solid var(--nava-gray-200);
+    border-top-color: var(--nava-purple);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+
+  @keyframes spin {
+    to { transform: rotate(360deg); }
+  }
+
+  .location-loading-text {
+    font-size: 14px;
+    color: var(--nava-gray-500);
+  }
+
+  /* Hidden */
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<div class="prototype-label">Nava Benefits - Provider Search Location Flow</div>
+
+<div class="phone-frame" id="phone">
+  <!-- Status bar -->
+  <div class="status-bar">
+    <span class="status-bar-time">9:41</span>
+    <span class="status-bar-icons">
+      <svg width="16" height="11" viewBox="0 0 16 11" fill="white"><rect x="0" y="4" width="3" height="7" rx="0.5"/><rect x="4.5" y="2.5" width="3" height="8.5" rx="0.5"/><rect x="9" y="1" width="3" height="10" rx="0.5"/><rect x="13.5" y="0" width="2.5" height="11" rx="0.5" fill-opacity="0.3"/></svg>
+      <svg width="15" height="11" viewBox="0 0 15 11" fill="white"><path d="M7.5 3.3C9.5 3.3 11.3 4.1 12.6 5.4L14.1 3.9C12.3 2.1 10 1 7.5 1S2.7 2.1.9 3.9L2.4 5.4C3.7 4.1 5.5 3.3 7.5 3.3Z"/><path d="M7.5 6.6C8.7 6.6 9.8 7.1 10.6 7.9L12.1 6.4C10.8 5.2 9.2 4.5 7.5 4.5S4.2 5.2 2.9 6.4L4.4 7.9C5.2 7.1 6.3 6.6 7.5 6.6Z"/><circle cx="7.5" cy="10" r="1.2"/></svg>
+      <svg width="25" height="11" viewBox="0 0 25 11" fill="white"><rect x="0" y="1" width="21" height="9" rx="2" stroke="white" stroke-width="1" fill="none"/><rect x="22" y="3.5" width="1.5" height="4" rx="0.5"/><rect x="1.5" y="2.5" width="14" height="6" rx="1" fill="white"/></svg>
+    </span>
+  </div>
+
+  <!-- Nav header -->
+  <div class="nav-header">
+    <div class="nav-back">
+      <svg width="12" height="20" viewBox="0 0 12 20" fill="none"><path d="M10 2L2 10L10 18" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </div>
+    <div class="nav-avatar">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="white"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 3c1.66 0 3 1.34 3 3s-1.34 3-3 3-3-1.34-3-3 1.34-3 3-3zm0 14.2c-2.5 0-4.71-1.28-6-3.22.03-1.99 4-3.08 6-3.08 1.99 0 5.97 1.09 6 3.08-1.29 1.94-3.5 3.22-6 3.22z"/></svg>
+    </div>
+    <div class="nav-info">
+      <div class="nav-title">Nava Assistant</div>
+      <div class="nav-subtitle"><span class="online-dot"></span>Online</div>
+    </div>
+  </div>
+
+  <!-- Chat area -->
+  <div class="chat-area" id="chatArea">
+    <!-- Welcome message -->
+    <div class="message-row assistant" id="welcomeMsg">
+      <div class="msg-avatar assistant-avatar">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="white"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 3c1.66 0 3 1.34 3 3s-1.34 3-3 3-3-1.34-3-3 1.34-3 3-3zm0 14.2c-2.5 0-4.71-1.28-6-3.22.03-1.99 4-3.08 6-3.08 1.99 0 5.97 1.09 6 3.08-1.29 1.94-3.5 3.22-6 3.22z"/></svg>
+      </div>
+      <div>
+        <div class="message-bubble">Hi! I can help you find in-network providers, understand your benefits, and more. What can I help with?</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Input bar -->
+  <div class="input-bar">
+    <input type="text" class="input-field" id="inputField" placeholder="Ask about your benefits..." />
+    <button class="btn-send" id="btnSend" disabled>
+      <svg viewBox="0 0 24 24" fill="white"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+    </button>
+  </div>
+
+  <!-- OS Permission Dialog (hidden by default) -->
+  <div class="os-dialog-overlay hidden" id="osDialog">
+    <div class="os-dialog">
+      <div class="os-dialog-title">Allow "Nava" to use your location?</div>
+      <div class="os-dialog-body">Your location is used to find nearby in-network providers. Nava does not store or share your precise location.</div>
+      <div class="os-dialog-buttons">
+        <button class="os-dialog-btn destructive" id="osDialogDeny">Don't Allow</button>
+        <button class="os-dialog-btn secondary" id="osDialogOnce">Allow Once</button>
+        <button class="os-dialog-btn primary" id="osDialogAlways">Allow While Using App</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="controls">
+  <button class="btn-reset" id="btnReset">Reset Demo</button>
+  <span class="flow-indicator" id="flowIndicator">Type a message or wait for demo to start</span>
+</div>
+
+<script>
+  const chatArea = document.getElementById('chatArea');
+  const inputField = document.getElementById('inputField');
+  const btnSend = document.getElementById('btnSend');
+  const osDialog = document.getElementById('osDialog');
+  const osDialogDeny = document.getElementById('osDialogDeny');
+  const osDialogOnce = document.getElementById('osDialogOnce');
+  const osDialogAlways = document.getElementById('osDialogAlways');
+  const btnReset = document.getElementById('btnReset');
+  const flowIndicator = document.getElementById('flowIndicator');
+
+  let currentFlow = null; // 'share' or 'manual' or 'denied'
+  let demoPhase = 'input'; // 'input', 'permission-card', 'os-dialog', 'results', 'manual-input', 'done'
+  let manualLocationUsed = null;
+
+  // Enable/disable send button
+  inputField.addEventListener('input', () => {
+    btnSend.disabled = inputField.value.trim() === '';
+  });
+
+  inputField.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      if (inputField.value.trim()) handleUserMessage();
+    }
+  });
+
+  btnSend.addEventListener('click', () => {
+    if (inputField.value.trim()) handleUserMessage();
+  });
+
+  function handleUserMessage() {
+    const text = inputField.value.trim();
+    inputField.value = '';
+    btnSend.disabled = true;
+
+    if (demoPhase === 'input') {
+      addUserMessage(text);
+      demoPhase = 'permission-card';
+      flowIndicator.textContent = 'User asked for providers...';
+
+      setTimeout(() => {
+        addTypingIndicator();
+        setTimeout(() => {
+          removeTypingIndicator();
+          showLocationPermissionCard();
+          flowIndicator.textContent = 'Choose: Share location or Enter manually';
+        }, 1200);
+      }, 400);
+    } else if (demoPhase === 'awaiting-manual-text') {
+      addUserMessage(text);
+      demoPhase = 'searching';
+      inputField.placeholder = 'Ask about your benefits...';
+
+      setTimeout(() => {
+        addTypingIndicator();
+        setTimeout(() => {
+          removeTypingIndicator();
+          const displayLocation = resolveManualLocation(text);
+          addAssistantMessage(`Searching for in-network PCPs near <strong>${escapeHtml(displayLocation)}</strong>...`);
+
+          setTimeout(() => {
+            addTypingIndicator();
+            setTimeout(() => {
+              removeTypingIndicator();
+              showProviderResults(displayLocation);
+
+              setTimeout(() => {
+                addLocationPinHint();
+                demoPhase = 'done';
+                flowIndicator.textContent = `Flow complete: Manual text entry (${displayLocation}), results shown`;
+              }, 300);
+            }, 1500);
+          }, 600);
+        }, 1000);
+      }, 300);
+    }
+  }
+
+  function addUserMessage(text) {
+    const row = document.createElement('div');
+    row.className = 'message-row user';
+    row.innerHTML = `
+      <div>
+        <div class="message-bubble">${escapeHtml(text)}</div>
+      </div>
+    `;
+    chatArea.appendChild(row);
+    scrollToBottom();
+  }
+
+  function addAssistantMessage(text, extraClass) {
+    const row = document.createElement('div');
+    row.className = 'message-row assistant';
+    row.innerHTML = `
+      <div class="msg-avatar assistant-avatar">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="white"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 3c1.66 0 3 1.34 3 3s-1.34 3-3 3-3-1.34-3-3 1.34-3 3-3zm0 14.2c-2.5 0-4.71-1.28-6-3.22.03-1.99 4-3.08 6-3.08 1.99 0 5.97 1.09 6 3.08-1.29 1.94-3.5 3.22-6 3.22z"/></svg>
+      </div>
+      <div>
+        <div class="message-bubble ${extraClass || ''}">${text}</div>
+      </div>
+    `;
+    chatArea.appendChild(row);
+    scrollToBottom();
+  }
+
+  function addTypingIndicator() {
+    const row = document.createElement('div');
+    row.className = 'typing-indicator';
+    row.id = 'typingIndicator';
+    row.innerHTML = `
+      <div class="msg-avatar assistant-avatar">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="white"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 3c1.66 0 3 1.34 3 3s-1.34 3-3 3-3-1.34-3-3 1.34-3 3-3zm0 14.2c-2.5 0-4.71-1.28-6-3.22.03-1.99 4-3.08 6-3.08 1.99 0 5.97 1.09 6 3.08-1.29 1.94-3.5 3.22-6 3.22z"/></svg>
+      </div>
+      <div class="typing-dots">
+        <div class="typing-dot"></div>
+        <div class="typing-dot"></div>
+        <div class="typing-dot"></div>
+      </div>
+    `;
+    chatArea.appendChild(row);
+    scrollToBottom();
+  }
+
+  function removeTypingIndicator() {
+    const el = document.getElementById('typingIndicator');
+    if (el) el.remove();
+  }
+
+  function addLocationLoading(text) {
+    const row = document.createElement('div');
+    row.className = 'message-row assistant';
+    row.id = 'locationLoading';
+    row.innerHTML = `
+      <div class="msg-avatar assistant-avatar">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="white"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 3c1.66 0 3 1.34 3 3s-1.34 3-3 3-3-1.34-3-3 1.34-3 3-3zm0 14.2c-2.5 0-4.71-1.28-6-3.22.03-1.99 4-3.08 6-3.08 1.99 0 5.97 1.09 6 3.08-1.29 1.94-3.5 3.22-6 3.22z"/></svg>
+      </div>
+      <div class="location-loading">
+        <div class="location-spinner"></div>
+        <span class="location-loading-text">${text}</span>
+      </div>
+    `;
+    chatArea.appendChild(row);
+    scrollToBottom();
+  }
+
+  function removeLocationLoading() {
+    const el = document.getElementById('locationLoading');
+    if (el) el.remove();
+  }
+
+  function showLocationPermissionCard() {
+    const row = document.createElement('div');
+    row.className = 'message-row assistant';
+    row.id = 'permissionCardRow';
+    row.innerHTML = `
+      <div class="msg-avatar assistant-avatar">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="white"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 3c1.66 0 3 1.34 3 3s-1.34 3-3 3-3-1.34-3-3 1.34-3 3-3zm0 14.2c-2.5 0-4.71-1.28-6-3.22.03-1.99 4-3.08 6-3.08 1.99 0 5.97 1.09 6 3.08-1.29 1.94-3.5 3.22-6 3.22z"/></svg>
+      </div>
+      <div class="location-card">
+        <div class="location-card-inner">
+          <div class="location-card-icon">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+              <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z" fill="#6C5CE7"/>
+              <circle cx="12" cy="9" r="2.5" fill="white"/>
+            </svg>
+          </div>
+          <div class="location-card-title">Share your location to find nearby providers</div>
+          <div class="location-card-desc">I'll use your location to search for in-network doctors close to you. You can always change this later.</div>
+          <div class="location-card-buttons">
+            <button class="btn-share-location" id="btnShareLocation">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="white"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg>
+              Share my location
+            </button>
+            <button class="btn-enter-manually" id="btnEnterManually">Enter location manually</button>
+          </div>
+        </div>
+        <div class="location-card-footer">
+          <div class="location-card-footer-text">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="#8E8E93"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zM9 8V6c0-1.66 1.34-3 3-3s3 1.34 3 3v2H9z"/></svg>
+            Your location is only used to find providers and is not stored.
+          </div>
+        </div>
+      </div>
+    `;
+    chatArea.appendChild(row);
+    scrollToBottom();
+
+    // Wire up buttons
+    document.getElementById('btnShareLocation').addEventListener('click', handleShareLocation);
+    document.getElementById('btnEnterManually').addEventListener('click', handleEnterManually);
+  }
+
+  function handleShareLocation() {
+    currentFlow = 'share';
+    flowIndicator.textContent = 'Flow: Share location (OS permission dialog)';
+
+    // Disable the card buttons
+    disablePermissionCard();
+
+    // Show OS permission dialog
+    setTimeout(() => {
+      osDialog.classList.remove('hidden');
+    }, 300);
+  }
+
+  function handleEnterManually() {
+    currentFlow = 'manual';
+    flowIndicator.textContent = 'Flow: Manual location entry (text input)';
+
+    // Disable the card buttons
+    disablePermissionCard();
+
+    // Show plain text response, user types location in normal chat input
+    setTimeout(() => {
+      addAssistantMessage("No problem! Give me a zip code, a city, or any other address and I can search for somewhere near you.");
+      demoPhase = 'awaiting-manual-text';
+      inputField.placeholder = 'Type a zip code, city, or address...';
+      inputField.focus();
+      flowIndicator.textContent = 'Type a location in the chat input below';
+    }, 400);
+  }
+
+  function disablePermissionCard() {
+    const shareBtn = document.getElementById('btnShareLocation');
+    const manualBtn = document.getElementById('btnEnterManually');
+    if (shareBtn) {
+      shareBtn.disabled = true;
+      shareBtn.style.opacity = '0.5';
+      shareBtn.style.cursor = 'default';
+    }
+    if (manualBtn) {
+      manualBtn.disabled = true;
+      manualBtn.style.opacity = '0.5';
+      manualBtn.style.cursor = 'default';
+    }
+  }
+
+  // OS dialog handlers
+  osDialogAlways.addEventListener('click', () => {
+    osDialog.classList.add('hidden');
+    handleLocationGranted('always');
+  });
+
+  osDialogOnce.addEventListener('click', () => {
+    osDialog.classList.add('hidden');
+    handleLocationGranted('once');
+  });
+
+  osDialogDeny.addEventListener('click', () => {
+    osDialog.classList.add('hidden');
+    handleLocationDenied();
+  });
+
+  function handleLocationGranted(type) {
+    currentFlow = 'share';
+    flowIndicator.textContent = `Flow: Location granted (${type})`;
+
+    // Show location loading
+    addLocationLoading('Getting your location...');
+
+    setTimeout(() => {
+      removeLocationLoading();
+      addAssistantMessage("Got it! Searching for in-network PCPs near <strong>San Francisco, CA</strong>...");
+
+      setTimeout(() => {
+        addTypingIndicator();
+        setTimeout(() => {
+          removeTypingIndicator();
+          showProviderResults('San Francisco, CA');
+
+          // Add correction hint
+          setTimeout(() => {
+            addCorrectionHint();
+            demoPhase = 'done';
+            flowIndicator.textContent = 'Flow complete: Location shared, results shown';
+          }, 300);
+        }, 1500);
+      }, 600);
+    }, 1400);
+  }
+
+  function handleLocationDenied() {
+    currentFlow = 'denied';
+    flowIndicator.textContent = 'Flow: Location denied, falling back to text input';
+
+    addAssistantMessage("No worries! Give me a zip code, a city, or any other address and I can search for somewhere near you.");
+    demoPhase = 'awaiting-manual-text';
+    inputField.placeholder = 'Type a zip code, city, or address...';
+    inputField.focus();
+    flowIndicator.textContent = 'Type a location in the chat input below';
+  }
+
+  function showManualInput() {
+    demoPhase = 'manual-input';
+    const row = document.createElement('div');
+    row.className = 'message-row assistant';
+    row.id = 'manualInputRow';
+    row.innerHTML = `
+      <div class="msg-avatar assistant-avatar" style="visibility:hidden;">.</div>
+      <div class="manual-input-card">
+        <div class="manual-input-label">Search near...</div>
+        <div class="manual-input-row">
+          <input type="text" class="manual-input-field" id="manualLocationField" placeholder="e.g. 94102 or San Francisco" />
+          <button class="btn-submit-location" id="btnSubmitLocation" disabled>Search</button>
+        </div>
+      </div>
+    `;
+    chatArea.appendChild(row);
+    scrollToBottom();
+
+    const manualField = document.getElementById('manualLocationField');
+    const submitBtn = document.getElementById('btnSubmitLocation');
+
+    manualField.addEventListener('input', () => {
+      submitBtn.disabled = manualField.value.trim() === '';
+    });
+
+    manualField.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && manualField.value.trim()) {
+        handleManualLocationSubmit(manualField.value.trim());
+      }
+    });
+
+    submitBtn.addEventListener('click', () => {
+      if (manualField.value.trim()) {
+        handleManualLocationSubmit(manualField.value.trim());
+      }
+    });
+
+    manualField.focus();
+  }
+
+  function handleManualLocationSubmit(location) {
+    manualLocationUsed = location;
+
+    // Disable the manual input
+    const field = document.getElementById('manualLocationField');
+    const btn = document.getElementById('btnSubmitLocation');
+    if (field) { field.disabled = true; field.style.opacity = '0.5'; }
+    if (btn) { btn.disabled = true; btn.style.opacity = '0.5'; }
+
+    // Show as user message
+    addUserMessage(location);
+
+    setTimeout(() => {
+      addTypingIndicator();
+      setTimeout(() => {
+        removeTypingIndicator();
+        const displayLocation = resolveManualLocation(location);
+        addAssistantMessage(`Searching for in-network PCPs near <strong>${escapeHtml(displayLocation)}</strong>...`);
+
+        setTimeout(() => {
+          addTypingIndicator();
+          setTimeout(() => {
+            removeTypingIndicator();
+            showProviderResults(displayLocation);
+
+            // Show location pin hint for manual flow
+            setTimeout(() => {
+              addLocationPinHint();
+              demoPhase = 'done';
+              flowIndicator.textContent = `Flow complete: Manual entry (${displayLocation}), results shown`;
+            }, 300);
+          }, 1500);
+        }, 600);
+      }, 1000);
+    }, 300);
+  }
+
+  function resolveManualLocation(input) {
+    const lower = input.toLowerCase().trim();
+    if (lower.startsWith('941') || lower === 'sf' || lower.includes('san fran')) return 'San Francisco, CA';
+    if (lower.startsWith('100') || lower.includes('new york') || lower === 'nyc') return 'New York, NY';
+    if (lower.startsWith('902') || lower.includes('los angeles') || lower === 'la') return 'Los Angeles, CA';
+    if (lower.startsWith('606') || lower.includes('chicago')) return 'Chicago, IL';
+    if (lower.startsWith('787') || lower.includes('austin')) return 'Austin, TX';
+    return input;
+  }
+
+  function showProviderResults(location) {
+    const row = document.createElement('div');
+    row.className = 'message-row assistant';
+    row.innerHTML = `
+      <div class="msg-avatar assistant-avatar">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="white"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 3c1.66 0 3 1.34 3 3s-1.34 3-3 3-3-1.34-3-3 1.34-3 3-3zm0 14.2c-2.5 0-4.71-1.28-6-3.22.03-1.99 4-3.08 6-3.08 1.99 0 5.97 1.09 6 3.08-1.29 1.94-3.5 3.22-6 3.22z"/></svg>
+      </div>
+      <div>
+        <div class="message-bubble">I found 3 in-network PCPs accepting new patients near ${escapeHtml(location)}:</div>
+      </div>
+    `;
+    chatArea.appendChild(row);
+
+    setTimeout(() => {
+      const results = document.createElement('div');
+      results.className = 'message-row assistant';
+      results.innerHTML = `
+        <div class="msg-avatar assistant-avatar" style="visibility:hidden;">.</div>
+        <div class="results-container">
+          <div class="result-card">
+            <div class="result-header">
+              <div class="result-name">Dr. Sarah Chen, MD</div>
+              <div class="result-badge">In-Network</div>
+            </div>
+            <div class="result-specialty">Primary Care / Internal Medicine</div>
+            <div class="result-details">
+              <div class="result-detail">
+                <span class="result-detail-icon">📍</span> 0.4 mi
+              </div>
+              <div class="result-detail">
+                <span class="result-rating">★★★★★</span> 4.9
+              </div>
+              <div class="result-detail">
+                <span class="result-detail-icon">🕐</span> Next: Mar 7
+              </div>
+            </div>
+          </div>
+          <div class="result-card">
+            <div class="result-header">
+              <div class="result-name">Dr. James Park, DO</div>
+              <div class="result-badge">In-Network</div>
+            </div>
+            <div class="result-specialty">Family Medicine</div>
+            <div class="result-details">
+              <div class="result-detail">
+                <span class="result-detail-icon">📍</span> 1.2 mi
+              </div>
+              <div class="result-detail">
+                <span class="result-rating">★★★★☆</span> 4.7
+              </div>
+              <div class="result-detail">
+                <span class="result-detail-icon">🕐</span> Next: Mar 10
+              </div>
+            </div>
+          </div>
+          <div class="result-card">
+            <div class="result-header">
+              <div class="result-name">Dr. Maria Rodriguez, MD</div>
+              <div class="result-badge">In-Network</div>
+            </div>
+            <div class="result-specialty">Primary Care / Family Medicine</div>
+            <div class="result-details">
+              <div class="result-detail">
+                <span class="result-detail-icon">📍</span> 2.1 mi
+              </div>
+              <div class="result-detail">
+                <span class="result-rating">★★★★★</span> 4.8
+              </div>
+              <div class="result-detail">
+                <span class="result-detail-icon">🕐</span> Next: Mar 5
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+      chatArea.appendChild(results);
+      scrollToBottom();
+
+      setTimeout(() => {
+        addAssistantMessage("Want me to show more details about any of these providers, or search for a different specialty?");
+        scrollToBottom();
+      }, 500);
+    }, 300);
+
+    scrollToBottom();
+  }
+
+  function addCorrectionHint() {
+    const hint = document.createElement('div');
+    hint.className = 'correction-hint';
+    hint.innerHTML = `Not in San Francisco? <a id="correctLocation">Update your location</a>`;
+    chatArea.appendChild(hint);
+    scrollToBottom();
+
+    document.getElementById('correctLocation').addEventListener('click', () => {
+      hint.remove();
+      addAssistantMessage("Sure! What city or zip code should I search near instead?");
+      setTimeout(() => showManualInput(), 400);
+    });
+  }
+
+  function addLocationPinHint() {
+    const hint = document.createElement('div');
+    hint.className = 'correction-hint';
+    hint.innerHTML = `Tip: You can <a id="shareLocationLater">share your device location</a> anytime for faster searches.`;
+    chatArea.appendChild(hint);
+    scrollToBottom();
+
+    document.getElementById('shareLocationLater').addEventListener('click', () => {
+      hint.remove();
+      osDialog.classList.remove('hidden');
+      // Re-wire the OS dialog for this late-share flow
+      const handleLateGrant = () => {
+        osDialog.classList.add('hidden');
+        addAssistantMessage("Location updated! I'll use your device location for future searches in this session.");
+        flowIndicator.textContent = 'User shared location after initial manual entry';
+      };
+      const handleLateDeny = () => {
+        osDialog.classList.add('hidden');
+        addAssistantMessage("No problem, I'll keep using your manually entered location.");
+      };
+      // Temporarily rebind
+      osDialogAlways.onclick = handleLateGrant;
+      osDialogOnce.onclick = handleLateGrant;
+      osDialogDeny.onclick = handleLateDeny;
+    });
+  }
+
+  function scrollToBottom() {
+    requestAnimationFrame(() => {
+      chatArea.scrollTop = chatArea.scrollHeight;
+    });
+  }
+
+  function escapeHtml(text) {
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+  }
+
+  // Reset
+  btnReset.addEventListener('click', resetDemo);
+
+  function resetDemo() {
+    currentFlow = null;
+    demoPhase = 'input';
+    manualLocationUsed = null;
+    flowIndicator.textContent = 'Type a message to start';
+    osDialog.classList.add('hidden');
+
+    // Reset OS dialog handlers
+    osDialogAlways.onclick = () => { osDialog.classList.add('hidden'); handleLocationGranted('always'); };
+    osDialogOnce.onclick = () => { osDialog.classList.add('hidden'); handleLocationGranted('once'); };
+    osDialogDeny.onclick = () => { osDialog.classList.add('hidden'); handleLocationDenied(); };
+
+    // Clear chat except welcome
+    chatArea.innerHTML = '';
+
+    // Re-add welcome
+    const welcome = document.createElement('div');
+    welcome.className = 'message-row assistant';
+    welcome.id = 'welcomeMsg';
+    welcome.innerHTML = `
+      <div class="msg-avatar assistant-avatar">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="white"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 3c1.66 0 3 1.34 3 3s-1.34 3-3 3-3-1.34-3-3 1.34-3 3-3zm0 14.2c-2.5 0-4.71-1.28-6-3.22.03-1.99 4-3.08 6-3.08 1.99 0 5.97 1.09 6 3.08-1.29 1.94-3.5 3.22-6 3.22z"/></svg>
+      </div>
+      <div>
+        <div class="message-bubble">Hi! I can help you find in-network providers, understand your benefits, and more. What can I help with?</div>
+      </div>
+    `;
+    chatArea.appendChild(welcome);
+
+    inputField.value = '';
+    inputField.disabled = false;
+    btnSend.disabled = true;
+    inputField.focus();
+  }
+
+  // Auto-start: pre-fill the input to hint at the flow
+  setTimeout(() => {
+    inputField.value = 'Find me a PCP near me';
+    btnSend.disabled = false;
+    inputField.focus();
+    flowIndicator.textContent = 'Press Enter or tap Send to start the flow';
+  }, 800);
+</script>
+
+</body>
+</html>
